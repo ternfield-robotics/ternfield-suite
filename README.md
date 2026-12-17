@@ -159,6 +159,13 @@ In the release tree this command was run only with one attempt against a closed 
 first request and records an infrastructure error. The reference runs of the release tree and of the tree it was
 cut from were compared on public seed slots 0 and 1 of every job and are identical.
 
+## Driving the robot from another agent harness
+
+`adapters/mcp` serves the robot calls of one job as Model Context Protocol tools, so an agent harness outside the
+suite can make an attempt that the suite times and judges. `adapters/harbor` writes a job as a task directory in
+the Harbor format on top of that server. The Harbor task has not been built or run in a container yet; its README
+lists what was tested.
+
 ## Replay and film an attempt
 
 A run directory holds every tool call of every attempt. A replay simulates an attempt again from its record and

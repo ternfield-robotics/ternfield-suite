@@ -1,0 +1,36 @@
+schema_version = "1.4"
+
+[task]
+name = "ternfield/@NAME@"
+description = "Ternfield suite job @TASK@ on public seed slot @SLOT@: a simulated robot driven through MCP tools."
+authors = []
+keywords = ["robotics", "mujoco", "mcp"]
+
+[metadata]
+ternfield_task = "@TASK@"
+ternfield_task_version = @TASK_VERSION@
+ternfield_suite_version = "@SUITE_VERSION@"
+split = "public"
+slot = @SLOT@
+tool_call_budget = @TOOL_BUDGET@
+time_limit_s = @TIME_LIMIT_S@
+
+[verifier]
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = @AGENT_TIMEOUT_S@
+
+[environment]
+build_timeout_sec = 1800.0
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+gpus = 0
+network_mode = "no-network"
+
+[[environment.mcp_servers]]
+name = "@SERVER_NAME@"
+transport = "stdio"
+command = "python"
+args = ["-m", "ternfield_mcp", "--task", "@TASK@", "--slot", "@SLOT@", "--out", "@RECORDS_DIR@"]
