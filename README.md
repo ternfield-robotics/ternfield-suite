@@ -13,6 +13,27 @@ version 3). The simulator is MuJoCo. In `shop`, `pick`, `lab` and `fry` the robo
 a Robotiq 2F-85 gripper. In `fridge` it is two Universal Robots UR5e arms, each with a Robotiq 2F-85 gripper, on a
 vertical lift.
 
+## Results so far
+
+![Bar chart of attempts passed on the six shortest jobs, 30 attempts per model. GPT-6.3 Astra 30. Claude Opus 5.6 30. Claude Sonnet 5.6 28. Gemini 4 Neon 27. GPT-6.2 Sol 24. Claude Haiku 5.5 1.](docs/img/six-shortest-jobs-2026-12-23.png)
+
+Eight models have been run on the jobs in code mode: 378 counted attempts as of 23 December 2026, 216 of them
+passed. The chart shows the six shortest jobs, the ones that six models have run on all five layouts. The longer
+jobs are where attempts fail. "Change the part and restart" has 2 passes in 18 attempts, "Fry one batch" 4 in 25,
+"Restock a lane with six cans" 3 in 9 and "Fry two batches with different times" 1 in 6. Not every model has run
+every job. A model stops after two jobs in a row without a pass, and the two newest models have run only the
+seven shortest jobs.
+
+- Leaderboard, with a page and films for every job: https://www.ternfieldrobotics.com/leaderboard
+- Report: https://www.ternfieldrobotics.com/research/job-panel-2026-12/ternfield-workplace-jobs-2026-12.pdf
+- Every attempt as one row (model, job, layout, result, calls, time, cost):
+  https://www.ternfieldrobotics.com/research/job-panel-2026-12/attempts.csv
+
+![One frame of a film of an attempt. A UR10e arm at a CNC mill, the list of robot calls the model made, and the model's final report.](docs/img/change-the-part-pass.jpg)
+
+A frame from the film of one attempt: GPT-6.3 Astra changing the part at the mill. The right side lists the calls
+the model made and its own report at the end. All of this is simulation.
+
 ## The robot interface
 
 The code is in `ternfield/general/`. `docs/general-interface.md` has the full description.
