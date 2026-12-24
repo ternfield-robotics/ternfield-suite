@@ -4,6 +4,10 @@
 [Harbor](https://github.com/laude-institute/harbor) format. The agent drives the robot through the MCP server of
 [`adapters/mcp`](../mcp/README.md), which the task declares over stdio.
 
+If you only want to run the jobs, use the finished set instead: 60 tasks with a prebuilt image, in
+[ternfield-harbor](https://github.com/ternfield-robotics/ternfield-harbor) and on the
+[Harbor hub](https://hub.harborframework.com/datasets/ternfield/workplace-jobs).
+
 The format was taken from Harbor 0.28.0 (its `examples/tasks/hello-mcp`, `docs-mintlify/tasks/` and
 `src/harbor/models/task/config.py`).
 
