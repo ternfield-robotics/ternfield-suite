@@ -14,3 +14,5 @@ Second prediction: an attempt takes at least twice as long on the job clock, and
 
 Selection: the jobs were picked for their misses at the default, so some gain is expected by chance alone. Only a repeat of the default on the same
 jobs can tell how much; if the gain is 6 or more we run that repeat before publishing.
+
+Correction, same day and before the runs: "the default" in this file is reasoning effort low. The gateway sends low when a request names no effort.
