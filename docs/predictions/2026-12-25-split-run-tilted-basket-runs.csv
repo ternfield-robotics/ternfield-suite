@@ -1,0 +1,13 @@
+clock_while_thinking,layout,run,head_start_s,least_time_under_oil_s,most_time_under_oil_s,nuggets_cooked_right,batch,first_failed_check
+running,0,1,49.1,189.5,238.6,12,right,
+running,4,1,32.1,202.4,234.5,12,right,
+running,0,2,52.0,181.9,233.9,12,wrong,piece_not_in_pan
+running,4,2,37.4,199.1,236.5,12,right,
+running,0,3,52.1,189.7,241.8,11,wrong,piece_overcooked
+running,4,3,133.9,201.0,334.8,3,wrong,piece_overcooked
+stopped,0,1,27.2,201.3,228.4,12,wrong,basket_not_put_back
+stopped,4,1,15.8,205.6,221.4,12,right,
+stopped,0,2,23.6,204.1,227.7,12,right,
+stopped,4,2,17.4,192.4,209.7,12,right,
+stopped,0,3,21.7,195.8,217.4,12,wrong,piece_not_in_pan
+stopped,4,3,11.8,193.0,204.8,12,wrong,basket_not_put_back
