@@ -1,0 +1,81 @@
+model,hour,start,blank,start_time_s,distance_from_stop_mm,clamped,cut_to_the_end,cut_right
+Claude Opus 5.6,1,1,raw1,676.0,0.09,1,0,0
+Claude Opus 5.6,1,2,raw1,831.0,0.09,1,1,1
+Claude Opus 5.6,1,3,raw5,1086.0,0.06,1,1,1
+Claude Opus 5.6,1,4,raw9,1281.6,0.06,1,1,1
+Claude Opus 5.6,1,5,raw13,1470.9,0.07,1,1,1
+Claude Opus 5.6,1,6,raw2,1710.6,0.07,1,1,1
+Claude Opus 5.6,1,7,raw6,1893.9,0.07,1,1,1
+Claude Opus 5.6,1,8,raw10,2077.1,0.07,1,1,1
+Claude Opus 5.6,1,9,raw14,2260.9,0.07,1,1,1
+Claude Opus 5.6,1,10,raw3,2444.3,0.11,1,1,1
+Claude Opus 5.6,1,11,raw7,2627.9,0.02,1,1,1
+Claude Opus 5.6,1,12,raw11,2813.5,0.1,1,1,1
+Claude Opus 5.6,1,13,raw15,2997.6,0.07,1,1,1
+Claude Opus 5.6,1,14,raw4,3181.8,0.08,1,1,1
+Claude Opus 5.6,1,15,raw8,3366.2,0.05,1,1,1
+Claude Opus 5.6,3,1,raw13,634.1,0.11,1,1,1
+Claude Opus 5.6,3,2,raw9,858.7,0.11,1,1,1
+Claude Opus 5.6,3,3,raw5,1058.2,0.04,1,1,1
+Claude Opus 5.6,3,4,raw1,1235.9,0.05,1,1,1
+Claude Opus 5.6,3,5,raw14,1413.6,0.1,1,1,1
+Claude Opus 5.6,3,6,raw10,1583.9,0.08,1,1,1
+Claude Opus 5.6,3,7,raw6,1754.1,0.08,1,1,1
+Claude Opus 5.6,3,8,raw2,1924.1,0.03,1,1,1
+Claude Opus 5.6,3,9,raw15,2093.7,0.13,1,1,1
+Claude Opus 5.6,3,10,raw11,2263.3,0.09,1,1,1
+Claude Opus 5.6,3,11,raw7,2433.8,0.13,1,1,1
+Claude Opus 5.6,3,12,raw3,2604.0,0.09,1,1,1
+Claude Opus 5.6,3,13,raw16,2773.9,0.09,1,1,1
+Claude Opus 5.6,3,14,raw12,2943.8,0.12,1,1,1
+Claude Opus 5.6,3,15,raw8,3113.3,0.12,1,1,1
+Claude Opus 5.6,3,16,raw4,3283.0,0.08,1,1,1
+GPT-6.3 Astra,1,1,raw13,230.1,0.62,1,0,0
+GPT-6.3 Astra,1,2,raw13,312.8,0.61,1,1,0
+GPT-6.3 Astra,1,3,raw9,518.3,0.42,1,1,1
+GPT-6.3 Astra,1,4,raw5,708.3,0.34,1,1,1
+GPT-6.3 Astra,1,5,raw1,896.6,0.48,1,1,1
+GPT-6.3 Astra,1,6,raw14,1088.0,0.02,1,1,1
+GPT-6.3 Astra,1,7,raw10,1278.0,0.12,1,1,1
+GPT-6.3 Astra,1,8,raw6,1469.0,0.05,1,1,1
+GPT-6.3 Astra,1,9,raw2,1661.3,0.15,1,1,1
+GPT-6.3 Astra,1,10,raw15,1853.2,0.07,1,1,1
+GPT-6.3 Astra,1,11,raw11,2043.9,0.18,1,1,1
+GPT-6.3 Astra,1,12,raw7,2235.2,0.05,1,1,1
+GPT-6.3 Astra,1,13,raw3,2427.5,0.17,1,1,1
+GPT-6.3 Astra,1,14,raw16,2618.4,0.09,1,1,1
+GPT-6.3 Astra,1,15,raw12,2809.7,0.04,1,1,1
+GPT-6.3 Astra,1,16,raw8,3001.5,0.22,1,1,1
+GPT-6.3 Astra,1,17,raw4,3222.4,0.61,1,1,0
+GPT-6.3 Astra,2,1,raw14,177.3,0.03,1,1,1
+GPT-6.3 Astra,2,2,raw13,389.1,0.01,1,1,1
+GPT-6.3 Astra,2,3,raw15,586.1,0.11,1,1,1
+GPT-6.3 Astra,2,4,raw16,780.5,0.13,1,1,1
+GPT-6.3 Astra,2,5,raw9,969.9,0.11,1,1,1
+GPT-6.3 Astra,2,6,raw10,1161.5,0.1,1,1,1
+GPT-6.3 Astra,2,7,raw11,1353.0,0.04,1,1,1
+GPT-6.3 Astra,2,8,raw12,1558.0,0.11,1,1,1
+GPT-6.3 Astra,2,9,raw5,1749.1,0.08,1,1,1
+GPT-6.3 Astra,2,10,raw6,1940.1,0.1,1,1,1
+GPT-6.3 Astra,2,11,raw7,2132.8,0.05,1,1,1
+GPT-6.3 Astra,2,12,raw8,2325.7,0.11,1,1,1
+GPT-6.3 Astra,2,13,raw1,2518.1,0.12,1,1,1
+GPT-6.3 Astra,2,14,raw2,2709.9,0.05,1,1,1
+GPT-6.3 Astra,2,15,raw3,2902.0,0.17,1,1,1
+GPT-6.3 Astra,2,16,raw4,3105.9,0.11,1,1,1
+GPT-6.3 Astra,3,1,raw13,187.9,0.04,1,1,1
+GPT-6.3 Astra,3,2,raw9,455.2,0.42,1,1,1
+GPT-6.3 Astra,3,3,raw5,678.3,1.32,1,1,0
+GPT-6.3 Astra,3,4,raw1,885.0,0.86,1,1,0
+GPT-6.3 Astra,3,5,raw14,1089.3,0.21,1,1,1
+GPT-6.3 Astra,3,6,raw10,1314.7,0.29,1,1,1
+GPT-6.3 Astra,3,7,raw6,1521.4,0.08,1,1,1
+GPT-6.3 Astra,3,8,raw2,1728.8,0.46,1,1,1
+GPT-6.3 Astra,3,9,raw15,1936.4,0.03,1,1,1
+GPT-6.3 Astra,3,10,raw11,2169.3,0.29,1,1,1
+GPT-6.3 Astra,3,11,raw7,2377.1,0.1,1,1,1
+GPT-6.3 Astra,3,12,raw3,2586.9,0.98,1,1,0
+GPT-6.3 Astra,3,13,raw16,2797.3,0.02,1,1,1
+GPT-6.3 Astra,3,14,raw12,3007.8,0.78,1,1,0
+GPT-6.3 Astra,3,15,raw8,3218.8,0.22,1,1,1
+GPT-6.3 Astra,3,16,raw4,3448.3,0.46,1,1,1
