@@ -1,5 +1,10 @@
 # Models write the robot's program: results (sessions of 26 to 28 December 2026)
 
+**Correction, 28 December 2026. Do not read this table as a ranking of the models.** All of these sessions ran in our own
+harness. After publication GPT-6.3 Astra did the part change once in Codex, at Codex's default reasoning effort, and its program
+passed 25 of 25. Here its three programs passed 3, 0 and 0. GPT-6.2 Sol's fry program passed 24 of 25 in Codex and 0, 0 and 0 here.
+The test is being repeated in the vendors' own agents: [prediction](2026-12-28-program-vendor-agents.md).
+
 Predictions: [Astra and Sol](2026-12-24-program-written-once.md), [Opus 5.6](2026-12-26-program-written-once-opus.md),
 [six more models](2026-12-26-program-written-once-more-models.md), [high effort](2026-12-27-program-written-once-high-effort.md).
 Every session and every run: https://www.ternfieldrobotics.com/research/robot-programs-2026-12
