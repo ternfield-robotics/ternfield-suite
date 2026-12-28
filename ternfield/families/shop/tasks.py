@@ -15,18 +15,20 @@ from . import layout as L
 
 FAMILY = "shop"
 INSTRUCTIONS = {
-    "shop_press_start": "The part is clamped and the door is shut. Start the cycle.",
+    "shop_press_start": "The part is clamped and the door is shut. Start the cycle. The cycle may only run on a clamped part.",
     "shop_open_door": "Open the machine door all the way.",
     "shop_unload": (
         "The cycle is finished, the door is open and the vise has let go of the part. Take the part out of the vise "
         "and put it in an empty pocket of the finished-parts tray, the one on the robot's right. The part must lie "
-        "flat on the floor of the pocket, the same face down as in the vise."
+        "flat on the floor of the pocket, the same face down as in the vise. A part is never pulled out of a closed "
+        "vise, and every other part and billet stays where it lies."
     ),
     "shop_change_part": (
         "The cycle is finished, the door is shut and the finished part is still clamped in the vise. Unload the "
         "finished part into an empty pocket of the finished-parts tray on the robot's right, lying flat on the floor "
         "of the pocket with the same face down as in the vise. Load a raw billet from the tray on the left into the "
-        "vise against the work stop, clamp it, shut the door and start the next cycle."
+        "vise against the work stop, clamp it, shut the door and start the next cycle. A part is never pulled out of a "
+        "closed vise, the cycle may only run on a clamped part, and every other part and billet stays where it lies."
     ),
 }
 BELT_INSTRUCTION = (
@@ -38,7 +40,7 @@ BELT_INSTRUCTION = (
 BELT_TASKS = {f"shop_belt_{speed}": speed for speed in B.SPEEDS_MM_S}  # task -> nominal belt speed, mm/s
 # The clock runs while the model thinks, so the time limits leave room for slow replies.
 LIMITS = {"shop_press_start": (60, 900.0), "shop_open_door": (80, 900.0), "shop_unload": (150, 1800.0), "shop_change_part": (400, 5400.0)}  # fmt: skip
-VERSION = 9  # 2: the gripper reports its opening and a held object from its finger drive, not from where the pads
+VERSION = 10  # 2: the gripper reports its opening and a held object from its finger drive, not from where the pads
 # are; the unload and change-part instructions say how the vise and the door stand at the start. 3: the tray pockets
 # are nests with room and a lead-in, and a part counts only when it is seated on a pocket's floor; a seed sets where
 # the door's handle is. 4: the instructions say that a part lies flat on the pocket floor, the same face down; the
@@ -50,7 +52,10 @@ VERSION = 9  # 2: the gripper reports its opening and a held object from its fin
 # it stopped could not be moved again). 7: the three modes of the general interface, which has no note any more: the
 # text and the tools every model gets changed. 8: payload compensation in the general robot; jobs, scenes and
 # scoring unchanged. 9: the code tool loads the parts of numpy that numpy fetches on first use (np.percentile and others
-# raised ModuleNotFoundError before)
+# raised ModuleNotFoundError before). 10: the scorer audit of 12-25. The judge watches while the job is done: a part
+# pulled out of the closed vise and a cycle that runs with the vise open fail (both passed), and so does any other
+# part or billet that no longer lies where it lay; the three instructions say so. A billet counts as loaded within
+# 0.5 mm of the parallels (was 3 mm), and a part in its pocket that an open finger still touches counts as lying there
 TASKS = {
     task: TaskSpec(horizon_s=limit, time_limit_s=limit, tool_budget=calls, hold_s=0.0, family=FAMILY, world_moves=True, version=VERSION)  # fmt: skip
     for task, (calls, limit) in LIMITS.items()

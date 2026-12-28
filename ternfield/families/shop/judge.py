@@ -16,11 +16,14 @@ from .tasks import VISE_PART
 SETTLE_STEPS = 50  # a part let go in the last moment comes to rest before it is judged
 SEATED = 0.0015  # m: no corner of a seated part's underside is further than this from the pocket's floor
 STILL = 0.02  # m/s
+ON_PARALLELS = 0.0005  # m: a billet's underside this far off the top of the parallels is not loaded: the part's wall is allowed 0.5 mm
+FORCED = 0.005  # m: the vise part this far above where it was clamped, the vise still closed, was pulled out of it
+MOVED = (0.020, 0.010)  # m along the floor, m up or down: a part or billet further than this from where it lay was disturbed
 CHECKS = {
-    "shop_press_start": ("estop_pressed", "cycle_not_running"),
+    "shop_press_start": ("estop_pressed", "cut_unclamped", "cycle_not_running"),
     "shop_open_door": ("door_not_open",),
-    "shop_unload": ("part_not_in_tray", "part_not_seated"),
-    "shop_change_part": ("estop_pressed", "part_not_in_tray", "part_not_seated", "billet_not_seated", "billet_not_clamped", "door_not_shut", "cycle_not_running"),
+    "shop_unload": ("part_forced", "part_not_in_tray", "part_not_seated", "goods_disturbed"),
+    "shop_change_part": ("estop_pressed", "part_forced", "cut_unclamped", "part_not_in_tray", "part_not_seated", "billet_not_seated", "billet_not_clamped", "door_not_shut", "cycle_not_running", "goods_disturbed"),
 }  # fmt: skip
 
 
@@ -30,11 +33,16 @@ def _pose(sim: Sim, name: str) -> tuple[np.ndarray, float]:
 
 
 def _resting(sim: Sim, name: str) -> bool:
-    """Lying still and not in the gripper."""
+    """Lying still and not in the gripper: not between its two pads. An open finger that still touches a part
+    which lies in its pocket does not hold it."""
     body = sim.model.body(name).id
     speed = float(np.linalg.norm(sim.data.cvel[body][3:]))
-    held = any(body in (sim.model.geom_bodyid[c.geom1], sim.model.geom_bodyid[c.geom2]) and (sim.state.robot._on_hand[c.geom1] or sim.state.robot._on_hand[c.geom2]) for c in sim.data.contact[: sim.data.ncon])  # fmt: skip
-    return speed < STILL and not held
+    pads = set()
+    for c in sim.data.contact[: sim.data.ncon]:
+        for hand, other in ((c.geom1, c.geom2), (c.geom2, c.geom1)):
+            if hand in sim.state.robot._pads and sim.model.geom_bodyid[other] == body:
+                pads.add(int(hand))
+    return speed < STILL and len(pads) < 2
 
 
 def placement(sim: Sim, name: str, tray, taken) -> dict:
@@ -66,6 +74,8 @@ class ShopJudge:
         self.task, self.place = scene.task, scene.extra
         self.found: dict | None = None
         self.steps: int | None = None
+        self.part_forced = False  # the vise part was lifted out of the closed vise
+        self.cut_unclamped = False  # the cycle ran with the vise open
 
     def _placement(self, sim: Sim) -> dict:
         return placement(sim, VISE_PART, self.place.finished_tray, self.place.taken)
@@ -77,7 +87,7 @@ class ShopJudge:
                 continue
             (x, y, z), yaw = _pose(sim, billet.name)
             end = y - C.BILLET[1] / 2 * abs(math.cos(yaw)) - C.BILLET[0] / 2 * abs(math.sin(yaw))
-            in_vise = abs(x - C.VISE_X) < 0.03 and abs(z - C.BILLET[2] / 2 - C.SEAT_Z) < 0.003
+            in_vise = abs(x - C.VISE_X) < 0.03 and abs(z - C.BILLET[2] / 2 - C.SEAT_Z) <= ON_PARALLELS
             if in_vise and abs(end - C.STOP_Y) * 1000.0 <= WALL_TOLERANCE and _resting(sim, billet.name):
                 return billet.name
         return None
@@ -95,10 +105,26 @@ class ShopJudge:
             "underside_above_seat_mm": round(float(z - C.BILLET[2] / 2 - C.SEAT_Z) * 1000.0, 1),
         }
 
+    def _disturbed(self, sim: Sim) -> list[str]:
+        """The parts and billets the job does not move that no longer lie where they lay: all but the vise part
+        and, when a billet is to be loaded, the one that went to the vise."""
+        loaded = self._loaded(sim)["billet"] if self.task == "shop_change_part" else None
+        out = []
+        for billet in self.place.billets:
+            if billet.name in (VISE_PART, loaded):
+                continue
+            x, y, z = sim.data.body(billet.name).xpos
+            if math.hypot(x - billet.x, y - billet.y) > MOVED[0] or abs(z - C.BILLET[2] / 2 - billet.z) > MOVED[1]:
+                out.append(billet.name)
+        return out
+
     def _look(self, sim: Sim) -> dict:
         state, placed = sim.state, self._placement(sim)
         broken = {
             "estop_pressed": state.estop,
+            "part_forced": self.part_forced,
+            "cut_unclamped": self.cut_unclamped,
+            "goods_disturbed": bool(self._disturbed(sim)),
             "cycle_not_running": state.cycle not in ("running", "done"),
             "door_not_open": cell.door_travel(sim) < L.DOOR_OPEN_SHARE * C.DOOR_TRAVEL,
             "door_not_shut": cell.door_travel(sim) > L.DOOR_SHUT,
@@ -113,7 +139,19 @@ class ShopJudge:
         """Called by the session when the episode ends, before the hold window."""
         self.steps = 0
 
+    def _watch(self, sim: Sim) -> None:
+        """What only shows while it happens."""
+        state = sim.state
+        x, y, z = sim.data.body(VISE_PART).xpos
+        over_vise = abs(x - C.VISE_X) < 0.03 and abs(y - C.VISE_Y) < 0.04
+        if state.vise_closed and over_vise and z - C.BILLET[2] / 2 - C.SEAT_Z > FORCED:
+            self.part_forced = True
+        if state.cycle == "running" and not state.vise_closed:
+            self.cut_unclamped = True
+
     def update(self, sim: Sim) -> None:
+        if self.found is None:
+            self._watch(sim)
         if self.steps is None or self.found is not None:
             return
         self.steps += 1
@@ -143,6 +181,7 @@ class ShopJudge:
             "vise_closed": state.vise_closed,
             "jaw_gap_mm": round(cell.jaw_gap(sim) * 1000.0, 2),
             "button_presses": dict(state.presses),
+            "goods_disturbed": self._disturbed(sim),
             "protective_stop": state.robot.protective_stop,
             **{key: value for key, value in self._placement(sim).items() if key not in ("in_tray", "seated")},
         }

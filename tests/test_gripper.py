@@ -151,7 +151,7 @@ def test_a_20_mm_bar_gripped_near_the_tips_or_near_the_inner_end_of_the_pads_rea
 def test_shop_runs_carry_the_task_version_and_are_not_compared_with_runs_of_the_first():
     args = ("agent", "vision", "reference", Perturbation(), "public", PUBLIC_MASTER, 1)
     contract = make_contract("shop_unload", *args)
-    assert contract["task_version"] == 9
+    assert contract["task_version"] == 10
     first = {key: value for key, value in contract.items() if key != "task_version"}
     with pytest.raises(SystemExit, match="task_version"):
         compare({"contract": first, "episodes": []}, {"contract": contract, "episodes": []})

@@ -140,6 +140,7 @@ Environment variables:
 | `TERNFIELD_ASSETS` | Optional. Where the Menagerie models are, if not in `assets_external/`. |
 | `TERNFIELD_FONTS` | Optional. A directory with `SchibstedGrotesk-Regular.ttf`, `SchibstedGrotesk-SemiBold.ttf` and `IBMPlexMono-Regular.ttf` for the captions of a film. Without it Pillow's built-in font is used. |
 | `TT1_API_KEY` | The API key for a model run. Another variable can be named with `--api-key-env`. |
+| `TERNFIELD_API_KEY` | The API key for `ternfield.develop_general` (below). Another variable can be named with `--api-key-env`. |
 
 A reference run of two attempts takes up to about 1 GB of memory. A process that runs `fridge` jobs takes more
 with every attempt.
@@ -179,6 +180,19 @@ HTTP tries is recorded as an infrastructure error, is not counted, and is retrie
 In the release tree this command was run only with one attempt against a closed local port, where it stops at the
 first request and records an infrastructure error. The reference runs of the release tree and of the tree it was
 cut from were compared on public seed slots 0 and 1 of every job and are identical.
+
+## Run a program written beforehand
+
+`--mode program` runs one Python file that defines `run(robot, instruction)` with no model there: the file drives
+the robot through the same sandbox and the same calls as the code of the mode `code`.
+
+```
+uv run python -m ternfield.run --task lab_load_one --interface agent --controller program --mode program \
+    --program-file examples/program_general_lab_load_one.py --slots 0-24 --out runs/lab-program
+```
+
+`python -m ternfield.develop_general` has a model write such a file in one conversation, with trials on practice
+layouts. Both are described in `docs/general-interface.md`.
 
 ## Driving the robot from another agent harness
 

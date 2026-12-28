@@ -79,7 +79,7 @@ def replay_episode(
             for frame in film.closing(session.sim, session.result()):
                 on_frame(frame)
         session.sim.close()
-        if contract["controller"] == "program":
+        if contract["controller"] == "program" and contract.get("policy_type") != modes.PROGRAM.name:
             return program_result(session, next(e for e in report["episodes"] if e["slot"] == slot)["program_error"])
         return session.result()
     env = TabletopEnv(perturbation=perturbation)

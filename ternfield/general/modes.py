@@ -26,10 +26,14 @@ MANUAL = Mode("manual", code=False, direct=True)
 FULL = Mode("full", code=True, direct=True)
 MODES = (CODE, MANUAL, FULL)
 NAMES = tuple(mode.name for mode in MODES)
+# Not a mode a model works in: a program written beforehand runs alone (`program.py`). Its one run is recorded and
+# replayed as a run_code call, so it is offered what the mode `code` is offered.
+PROGRAM = Mode("program", code=True, direct=False)
+RUN_NAMES = (*NAMES, PROGRAM.name)  # what a run may record as its `policy_type`
 
 
 def named(name: str) -> Mode:
-    for mode in MODES:
+    for mode in (*MODES, PROGRAM):
         if mode.name == name:
             return mode
-    raise ValueError(f"mode must be one of {', '.join(NAMES)}, not {name!r}")
+    raise ValueError(f"mode must be one of {', '.join(RUN_NAMES)}, not {name!r}")

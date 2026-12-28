@@ -65,6 +65,6 @@ def test_blank_pushed_off_the_side_of_the_belt_is_a_knocked_off_failure():
 def test_every_shop_job_carries_the_common_task_version_and_says_how_the_part_must_lie():
     from ternfield.families.shop import tasks
 
-    assert {spec.version for spec in tasks.TASKS.values()} == {9}
+    assert {spec.version for spec in tasks.TASKS.values()} == {10}
     for text in (tasks.INSTRUCTIONS["shop_unload"], tasks.INSTRUCTIONS["shop_change_part"], tasks.BELT_INSTRUCTION):
         assert "flat on the floor" in text and "same face down" in text

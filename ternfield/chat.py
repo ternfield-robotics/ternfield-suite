@@ -65,6 +65,8 @@ def _count_usage(stats: dict, usage: dict) -> None:
     reasoning = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
     if reasoning is not None:
         stats["reasoning_tokens"] = (stats["reasoning_tokens"] or 0) + reasoning
+    if "cached_prompt_tokens" in stats:  # counted only for a caller that asks for it by having the key
+        stats["cached_prompt_tokens"] += (usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
     if usage.get("cost") is not None:
         stats["cost_usd"] = (stats["cost_usd"] or 0.0) + usage["cost"]
 

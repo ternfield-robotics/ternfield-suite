@@ -40,7 +40,8 @@ class LabJudge:
         bench, state = self.bench, sim.state
         holder = {tube.name: P.holder_of(sim, tube.name) for tube in bench.tubes}
         rack = {tube.name: P.rack_place(sim, tube.name) for tube in bench.tubes}
-        left_out = [tube.name for tube in bench.tubes if holder[tube.name] is None and rack[tube.name] is None]
+        # A tube lowered into a holder or a rack place and still gripped is in the gripper, not in its place.
+        left_out = [tube.name for tube in bench.tubes if (holder[tube.name] is None and rack[tube.name] is None) or P.gripped(sim, tube.name)]
         home = {tube.name: rack[tube.name] == (tube.rack, tube.place) for tube in bench.tubes}
         gold, lavender, balance = (bench.of_kind(kind) for kind in (L.GOLD, L.LAVENDER, L.BALANCE))
         gold_loaded = sum(holder[tube.name] is not None for tube in gold)

@@ -146,7 +146,7 @@ not as a file.
 The cell's clock runs while the model thinks (think-time scale 1) and nothing is rendered meanwhile. A job ends
 at `finish`, at its call limit or at its time limit. Each episode's record has `sim_time`, `think_time_s` and
 `robot_time_s` (the rest: motion, waits and the closing moment). The mode is recorded as `policy_type` (`code`,
-`manual` or `full`) in the run's contract, in each episode and infra-error record and on each trajectory line; a
+`manual` or `full`; `program` for a program written beforehand, below) in the run's contract, in each episode and infra-error record and on each trajectory line; a
 scripted run without `--mode` has no such key. `ternfield.summary` prints it in the column `mode` (`-` without
 one), and `ternfield.replay` reads it from the contract, so a replay and its film work the same in all three.
 
@@ -210,6 +210,81 @@ time; each replays exactly. Episode records add `run_code_calls`, `robot_calls` 
   signal or connect.
 
 The scripted proof is `families/shop/code_reference.py`, for `shop_press_start` and `shop_open_door`.
+
+## A program written beforehand (`--mode program`)
+
+A fourth way to run a job, with no model there: one Python file that defines `run(robot, instruction)` runs alone.
+
+    python -m ternfield.run --task lab_load_one --interface agent --controller program --mode program \
+        --program-file final_program.py --slots 0-24 --out runs/lab-program
+
+`--controller program` and `--mode program` go together on the tasks of this interface. `program` is not one of
+the three modes of a model: it has no system text and is not in `modes.MODES`; `modes.RUN_NAMES` are the values
+`policy_type` may have.
+
+- **What runs.** The file is checked before anything starts (`general/program.py`: it parses, defines `run` with two
+  parameters, imports only what the sandbox allows; anything else is left to the sandbox). For each job a fresh
+  interpreter of the mode `code` executes the file and calls `run(robot, instruction)`: the same sandbox, the same
+  `robot` with its six calls, `print`, and `show`. The whole run is **one recorded `run_code` call**, and the
+  harness then calls `finish` with the program's report. So the record, the replay (which runs no Python) and the
+  film are those of the mode `code`, unchanged.
+- **Limits.** The job's time limit, on the cell's clock, which runs while the robot moves and while the program
+  computes. Robot calls: 10 times the job's call budget, the cap the mode `code` has. Computing: 120 s **between
+  two robot calls** (a model's `run_code` call has 120 s in all). When the time is up or the calls are used up the
+  robot refuses the call (`time_limit`, `budget_exhausted`); the program then has 2 s to return and is stopped at
+  its next robot call. This differs from the mode `code`, where refused code may go on to its 120 s.
+- **How a run ends, and its record.** `run` returns: `program_error` is null and `program_report` holds the text it
+  returned (first 2000 characters; anything but a string gives an empty report). An exception leaves it:
+  `program_error` holds the traceback (last 20000 characters). It is stopped: `program_error` says why, and what it
+  printed and showed is lost with its interpreter. In every case `finish` is called if the job has not ended by its
+  time limit, the judge judges the station as it stands, and `failure_category` is the judge's. The episode also
+  has `program_stdout` (last 20000 characters), and the counts of the mode `code` (`robot_calls`,
+  `code_compute_time_s`). The images passed to `show` (the first 6) are in the trajectory as SHA-256. The contract
+  has `policy_type` `program`, `program_file` and `program_sha256`.
+- **Not `controllers/program.py`.** That controller is for tasks with tools of their own, which this release does
+  not offer. The two share the flags `--controller program --program-file` and nothing else.
+
+An example: `examples/program_general_lab_load_one.py`. Tests: `tests/test_program_general.py`.
+
+### A model writes the program (`python -m ternfield.develop_general`)
+
+    python -m ternfield.develop_general --task lab_load_one --model M --base-url https://host/v1 \
+        --api-key-env TERNFIELD_API_KEY --max-cost-usd 20 --price-in 3 --price-out 15 --out runs/develop-general-M
+
+One conversation in which a model writes the file, tries it, looks at what comes back and changes it; the file as
+it stands at the end is `final_program.py` in `--out`, to be scored with the command above.
+
+- **Layouts.** Practice layouts are the public split's slots 30 to 34 (`--first-practice-slot`,
+  `--practice-layouts`); the model numbers them from 0. Programs are scored on slots 0 to 24, and a practice
+  layout among those is refused unless `--allow-scoring-slots` is given.
+- **Tools.** `write_program`, `edit_program` (one exact occurrence of `old`), `read_program`, `run_trial(layout)`,
+  `submit`. A trial runs the file on one practice layout exactly as a scored run does and returns the judge's
+  verdict and failure category and nothing else of the judge, the cell time and the robot calls with what is
+  allowed, the protective stops (counted from the robot calls: a new one each time a call returns the status after
+  a reset), the error that ended the program, the end of its output (6000 characters), its report, and pictures:
+  the images the program passed to `show`, with their captions, then every fixed camera of the station at the end
+  of the trial (two at the bench and the shop, three at the fryer). A file the static check refuses is not run and
+  uses no trial.
+- **What the model is told** (`develop_general_spec.py`). The system message: the contract of the program, the
+  tools, the layouts, what a request carries, the budget. The opening message: the station text of the mode `code`
+  for that job as it stands, without the paragraphs about a model's own tools, clock and conversation
+  (`station_text`), then the program's clock and limits and the instruction of practice layout 0. Nothing about how
+  to do the job.
+- **What a request carries** (`develop_general_history.py`). The last 8 replies with their tool results in full and
+  the pictures of the last 3 trials; older replies as one line per tool call.
+- **Budgets.** `--max-replies` (60), `--max-trials` (20), and `--max-cost-usd` with `--price-in`, `--price-out`
+  and optionally `--price-cached-in`, US dollars per million tokens. The cost of a reply is
+  the one the API reports in `usage.cost`; where it reports none, it is counted from the reply's tokens at these
+  prices (cached input tokens from `prompt_tokens_details.cached_tokens`). Once the cost has passed the limit the
+  session ends and the tool calls of that reply are not carried out. The model's time is recorded per reply and
+  charged to nothing.
+- **Files in `--out`.** `develop.json` (contract, `status`: `submitted`, `reply_budget`, `cost_budget`,
+  `infra_error` or, while it runs, `running`; counts; one entry per reply with tokens, cost and time; the trials),
+  `transcript.jsonl` (every request as sent and its reply, images as `sha256:<digest>`), `images/<digest>.png`,
+  `trials.jsonl` (each trial with the whole output and error, the judge's diagnosis, which the model does not get,
+  and the picture digests), `programs/NNN.py`, `final_program.py`. A session is not resumed.
+
+Tests, against the scripted chat server: `tests/test_develop_general.py`.
 
 ## Core and tools
 

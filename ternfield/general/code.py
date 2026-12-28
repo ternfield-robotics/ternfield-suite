@@ -6,6 +6,7 @@ times and each robot call is recorded with the run_code call, and a replay carri
 running any Python."""
 
 import hashlib
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -26,14 +27,38 @@ ERROR_LIMIT = 1500
 SHOW_LIMIT = 4
 CAPTION_LIMIT = 200
 IMAGE_SHAPE = (IMAGE_SIZE[1], IMAGE_SIZE[0], 3)
-LIMITS = {"stdout": STDOUT_LIMIT, "show_count": SHOW_LIMIT, "show_shape": IMAGE_SHAPE[:2], "caption": CAPTION_LIMIT}
+TIME_LIMIT, BUDGET_EXHAUSTED = "time_limit", "budget_exhausted"  # statuses of a robot call the robot does not carry out
+RETURN_GRACE_S = 2.0  # a program has this long to return once the robot does nothing more for it
 RESTARTED = "The interpreter was stopped and starts afresh with the next call: its variables are lost."
+STOPPED = {
+    TIME_LIMIT: "the job's time limit passed while the program ran; the program was stopped",
+    BUDGET_EXHAUSTED: "the program's robot calls are used up; the program was stopped",
+}
+
+
+@dataclass(frozen=True)
+class Terms:
+    """What a run_code call is held to. The defaults are those of a model's call; PROGRAM_TERMS are those of the
+    one call that is the whole run of a program written beforehand (`program.py`)."""
+
+    stdout: int = STDOUT_LIMIT  # characters of what was printed that the result keeps, the last ones
+    error: int = ERROR_LIMIT  # characters of the traceback, the last ones
+    shown: int = SHOW_LIMIT  # images `show` attaches, the first ones
+    # A model's call has COMPUTE_LIMIT_S in all and goes on when the robot does nothing more for it. A program has
+    # that long between any two robot calls, and is stopped when the job's time is up or its robot calls are used up.
+    alone: bool = False
+
+
+PROGRAM_TERMS = Terms(stdout=20000, error=20000, shown=6, alone=True)
 
 
 class CodeState:
     """What a session whose model runs code keeps between run_code calls, as `session.code`."""
 
-    def __init__(self):
+    def __init__(self, terms: Terms = Terms()):
+        self.terms = terms
+        self.stopped_by: str | None = None  # a program: what is ending it, when not its own computing time
+        self.refused = False  # a program: the robot has refused it a call, and does nothing more
         self.interpreter: Interpreter | None = None
         self.robot_calls = 0
         self.owed_s = 0.0  # computing charged to the clock but shorter than a control step so far
@@ -119,7 +144,7 @@ def totals(calls: list[dict]) -> dict:
 
 def _state(session) -> CodeState:
     if session.code is None:
-        session.code = CodeState()
+        session.code = CodeState(PROGRAM_TERMS if session.mode is modes.PROGRAM else Terms())
     return session.code
 
 
@@ -127,11 +152,12 @@ def _interpreter(session, cameras, layer) -> Interpreter:
     state = _state(session)
     if state.interpreter is None:
         described = {spec["name"]: list(spec["parameters"]["properties"]) for spec in layer.specs(cameras)}
+        terms = state.terms
         job = {
             "robot_calls": [{"name": name, "parameters": described[name]} for name in layer.ROBOT_CALLS],
             "image_shape": IMAGE_SHAPE,
-            "limits": LIMITS,
-        }
+            "limits": {"stdout": terms.stdout, "show_count": terms.shown, "show_shape": IMAGE_SHAPE[:2], "caption": CAPTION_LIMIT},
+        }  # fmt: skip
         state.interpreter = Interpreter(job, cpu_seconds=COMPUTE_LIMIT_S * session.budget)
     return state.interpreter
 
@@ -152,6 +178,24 @@ def _charge(session, state: CodeState, seconds: float) -> None:
         session.step()
 
 
+def _allow(session, state: CodeState, interpreter, result: dict | None = None) -> None:
+    """Set how long a program may compute before its next robot call, `result` being what its last one returned:
+    COMPUTE_LIMIT_S, or what the job's time has left and RETURN_GRACE_S when that is less. Once the robot has
+    refused a call because the time is up or the calls are used up, the program has RETURN_GRACE_S to return, and
+    is stopped at its next robot call. A model's call is left what it has."""
+    if not state.terms.alone:
+        return
+    if result is not None and result["status"] in (TIME_LIMIT, BUDGET_EXHAUSTED):
+        interpreter.remaining = 0.0 if state.refused else RETURN_GRACE_S
+        state.stopped_by, state.refused = result["status"], True
+        return
+    state.stopped_by, interpreter.remaining = None, COMPUTE_LIMIT_S
+    if session.clock_running and session.time_limit_s is not None:
+        left = max(session.time_limit_s - session.sim.time, 0.0) / session.think_time_scale + RETURN_GRACE_S
+        if left < COMPUTE_LIMIT_S:
+            state.stopped_by, interpreter.remaining = TIME_LIMIT, left
+
+
 def _image(env, args: dict, cameras) -> tuple[dict, bytes]:
     if set(args) != {"camera"} or args["camera"] not in cameras:
         raise ToolError(f"get_image takes camera, one of {', '.join(cameras)}")
@@ -162,12 +206,12 @@ def _image(env, args: dict, cameras) -> tuple[dict, bytes]:
 def _robot_call(session, env, state: CodeState, name, args, cameras, layer) -> tuple[dict, bytes]:
     """What one `robot.` call of the code does: the result for the code and, for an image, its pixels."""
     payload = b""
-    if name not in layer.ROBOT_CALLS or not isinstance(args, dict):
+    if not isinstance(name, str) or name not in layer.ROBOT_CALLS or not isinstance(args, dict):
         result = {"status": "invalid", "error": "no such robot call"}
     elif _time_is_up(session):
-        result = {"status": "time_limit", "error": "the job's time is up; the robot does nothing more"}
+        result = {"status": TIME_LIMIT, "error": "the job's time is up; the robot does nothing more"}
     elif state.robot_calls >= ROBOT_CALLS_PER_CALL * session.budget:
-        result = {"status": "budget_exhausted", "error": "the job's robot calls are used up; the robot does nothing more"}
+        result = {"status": BUDGET_EXHAUSTED, "error": "the job's robot calls are used up; the robot does nothing more"}
     else:
         state.robot_calls += 1
         session.actuation_calls += name in layer.ACTUATION_TOOLS
@@ -195,15 +239,15 @@ def _seen(result: dict, payload: bytes) -> dict:
     return {**result, "images": {result["camera"]: tools.png(np.frombuffer(payload, np.uint8).reshape(IMAGE_SHAPE))}}
 
 
-def _shown(interpreter: Interpreter, message: dict) -> dict | None:
+def _shown(interpreter: Interpreter, message: dict, limit: int) -> dict | None:
     """The images the code attached, as PNG under `image 1`, `image 2`, ...; None if the child sent anything else."""
     shown = message.get("shown")
-    if not isinstance(shown, list) or len(shown) > SHOW_LIMIT:
+    if not isinstance(shown, list) or len(shown) > limit:
         return None
     images = {}
     for number, item in enumerate(shown, start=1):
         shape = item.get("shape") if isinstance(item, dict) else None
-        sized = isinstance(shape, list) and len(shape) in (2, 3) and all(isinstance(n, int) and n > 0 for n in shape)
+        sized = isinstance(shape, list) and len(shape) in (2, 3) and all(type(n) is int and n > 0 for n in shape)
         if not sized or shape[0] > IMAGE_SHAPE[0] or shape[1] > IMAGE_SHAPE[1] or shape[2:] not in ([], [3]):
             return None
         count = shape[0] * shape[1] * (3 if len(shape) == 3 else 1)
@@ -217,24 +261,27 @@ def _shown(interpreter: Interpreter, message: dict) -> dict | None:
 
 def _outcome(state: CodeState, interpreter, message: dict) -> dict:
     """The run_code result from the child's last message, or from the way the child ended."""
-    if "recorded" in message:
+    if isinstance(interpreter, _Recorded):
         return {key: value for key, value in message["recorded"].items() if key not in ("images", "time_s")}
-    images = _shown(interpreter, message) if message.get("done") is True else None
+    terms = state.terms
+    images = _shown(interpreter, message, terms.shown) if message.get("done") is True else None
     if images is None:
         state.close()
+        if message.get("error") == "timed out" and state.stopped_by is not None:
+            return {"status": state.stopped_by, "error": STOPPED[state.stopped_by]}
         if message.get("error") == "timed out":
             return {"status": "timeout", "error": f"the code computed for more than {COMPUTE_LIMIT_S:g} s. {RESTARTED}"}
         return {"status": "error", "error": f"{message.get('error', 'the interpreter sent a malformed message')}. {RESTARTED}"}
     error = message.get("error")
-    result = {"status": "ok"} if error is None else {"status": "error", "error": str(error)[-ERROR_LIMIT:]}
-    result["stdout"] = str(message.get("stdout", ""))[-STDOUT_LIMIT:]
+    result = {"status": "ok"} if error is None else {"status": "error", "error": str(error)[-terms.error :]}
+    result["stdout"] = str(message.get("stdout", ""))[-terms.stdout :]
     if message.get("stdout_cut"):
         result["stdout_cut"] = True
     if images:
         result["shown"] = [{"image": item["image"], "caption": str(item.get("caption", ""))[:CAPTION_LIMIT]} for item in message["shown"]]  # fmt: skip
         result["images"] = images
     if message.get("not_shown"):
-        result["not_shown"] = f"{message['not_shown']} more: show attaches at most {SHOW_LIMIT} images per call"
+        result["not_shown"] = f"{message['not_shown']} more: show attaches at most {terms.shown} images per call"
     return result
 
 
@@ -247,6 +294,7 @@ def _run_code(session, env, args: dict, cameras, layer) -> dict:
         interpreter.remaining = COMPUTE_LIMIT_S
     else:
         interpreter, state.recorded = _Recorded(state.recorded), None
+    _allow(session, state, interpreter)
     interpreter.send({"code": args["code"]})
     record, computed = [], 0.0
     while True:
@@ -261,6 +309,7 @@ def _run_code(session, env, args: dict, cameras, layer) -> dict:
         if state.listener is not None:
             state.listener.end(_seen(result, payload), session.sim.time)
         record.append({"compute_s": compute_s, "call": message["call"], "args": message.get("args"), "result": _logged(result, payload)})  # fmt: skip
+        _allow(session, state, interpreter, result)
         interpreter.send(result, payload)
     record.append({"compute_s": compute_s})
     state.record = record

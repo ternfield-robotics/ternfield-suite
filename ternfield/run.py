@@ -4,6 +4,8 @@
         --episodes 2 --out runs/pick_one-reference
     python -m ternfield.run --task shop_open_door --interface agent --controller llm --mode code \\
         --model MODEL_ID --base-url https://HOST/v1 --episodes 10 --out runs/shop_open_door-code
+    python -m ternfield.run --task lab_load_one --interface agent --controller program --mode program \\
+        --program-file final_program.py --slots 0-24 --out runs/lab_load_one-program
 """
 
 import argparse
@@ -22,6 +24,7 @@ from ternfield.controllers import agent_baselines, llm_agent, policy_baselines, 
 from ternfield.env import TabletopEnv
 from ternfield.general import code as general_code
 from ternfield.general import modes
+from ternfield.general import program as general_program
 from ternfield.perturb import Perturbation
 from ternfield.record import RunRecorder, make_contract
 from ternfield.seeds import SPLITS, episode_seed, load_master, parse_slots
@@ -109,6 +112,19 @@ def run_program_episode(
     error, stderr = program.run_program(session, source, timeout)
     session.sim.close()
     return {**program.program_result(session, error), "program_stderr": stderr}, session.calls, None
+
+
+def run_general_program_episode(
+    task: str, seed: int, source: str, perturbation: Perturbation, think_time_scale: float = 1.0
+):
+    """A program written beforehand, alone on a job of the general robot interface (`--mode program`). What the
+    program printed, the error that ended it and what it reported go into the episode's record; the images it
+    showed stay in the trajectory as their SHA-256."""
+    session = AgentSession(task, seed, "state", perturbation, think_time_scale, modes.PROGRAM)
+    ran = general_program.run(session, source)
+    session.close()
+    kept = {key: ran[key] for key in ("program_error", "program_stdout", "program_report")}
+    return {**session.result(), **kept}, session.calls, None
 
 
 def run_policy_episode(task: str, seed: int, controller: str, perturbation: Perturbation, policy=None):
@@ -270,8 +286,8 @@ def checked_mode(args: argparse.Namespace) -> modes.Mode | None:
         if args.mode is not None:
             raise SystemExit("--mode goes with the tasks on the general robot interface")
         return None
-    if args.controller == "program":
-        raise SystemExit("the program controller is not offered for the tasks on the general robot interface")
+    if (args.controller == "program") != (args.mode == modes.PROGRAM.name):
+        raise SystemExit("on the general robot interface --controller program and --mode program go together")
     if args.mode is None and args.controller == "llm":
         raise SystemExit(f"a model run on the general robot interface needs --mode: {', '.join(modes.NAMES)}")
     return None if args.mode is None else modes.named(args.mode)
@@ -285,6 +301,11 @@ def checked_program(args: argparse.Namespace) -> str | None:
         return None
     if not args.program_file:
         raise SystemExit("the program controller needs --program-file")
+    if on_general_interface(args.task):
+        try:
+            return general_program.load(args.program_file)
+        except ValueError as error:
+            raise SystemExit(f"could not load the program: {error}") from None
     if args.observation_mode != "state":
         raise SystemExit("programs get state observations only; images are not supported, use --observation-mode state")
     if args.program_timeout <= 0:
@@ -382,6 +403,10 @@ def run(args: argparse.Namespace) -> dict:
                 stated_reply_time_s,
                 mode,
             )
+        elif program_source is not None and general:
+            outcome, trajectory, transcript = run_general_program_episode(
+                args.task, seed, program_source, perturbation, think_time_scale
+            )
         elif program_source is not None:
             outcome, trajectory, transcript = run_program_episode(
                 args.task, seed, program_source, args.program_timeout, perturbation, think_time_scale
@@ -430,10 +455,11 @@ def parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--mode",
-        choices=modes.NAMES,
+        choices=modes.RUN_NAMES,
         help="general robot interface, how the model drives the robot: 'code' from Python it writes (run_code), "
         "'manual' with each robot call as a tool of its own, 'full' with both. A model run must name it; a scripted "
-        "controller needs none",
+        "controller needs none. 'program' is no model's mode: with --controller program, the file of --program-file "
+        "runs alone on every job",
     )
     p.add_argument(
         "--perturb",

@@ -35,6 +35,9 @@ def put(session: AgentSession, name: str, position, quat=None) -> None:
         sim.data.qpos[at + 3 : at + 7] = quat
     sim.data.qvel[dof : dof + 6] = 0.0
     mujoco.mj_forward(sim.model, sim.data)
+    baskets = [basket.name for basket in sim.scene.extra.baskets]
+    if name in baskets:  # set there as if carried by its handle: the judge fails a basket that got somewhere by itself
+        session.judge._lay[baskets.index(name)] = np.array(position, dtype=float)
 
 
 def seat(session: AgentSession, basket) -> None:
@@ -94,7 +97,7 @@ def ended(session: AgentSession) -> dict:
 def test_family_is_registered_and_every_job_is_a_moving_world_at_version_3():
     family = families.FAMILIES["fry"]
     assert family.general and set(family.tasks) == {DROP, ONE, TWO}
-    assert all(spec.world_moves and spec.version == 3 for spec in family.tasks.values())
+    assert all(spec.world_moves and spec.version == 4 for spec in family.tasks.values())
     for task in family.tasks:
         human = family.human_time[task]
         assert human.low < human.seconds < human.high and human.basis.startswith("MTM-1")

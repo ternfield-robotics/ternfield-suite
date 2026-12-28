@@ -82,7 +82,7 @@ class _Child:
         line, _, self.buffer = self.buffer.partition(b"\n")
         try:
             message = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):  # deep nesting is one more malformed message
             message = None
         return message if isinstance(message, dict) else {"error": "the program process sent a malformed message"}
 

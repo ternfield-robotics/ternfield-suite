@@ -126,7 +126,7 @@ def test_part_let_go_a_little_off_seats_in_the_pocket_and_one_far_off_does_not_c
     assert seated["metrics"]["pocket_offset_mm"] <= L.POCKET_CLEAR * 1000
     perched = let_go_over_a_pocket(20.0, 0.0)
     assert not perched["success"] and perched["diagnosis"] == "part_not_seated"
-    assert perched["metrics"]["checks"] == {"part_not_in_tray": False, "part_not_seated": True}
+    assert perched["metrics"]["checks"] == {"part_forced": False, "part_not_in_tray": False, "part_not_seated": True, "goods_disturbed": False}
     assert perched["metrics"]["underside_above_floor_mm"] > 5.0 and perched["metrics"]["pocket_offset_mm"] > 10.0
     assert finished("shop_unload", "idle")["diagnosis"] == "part_not_in_tray"
 

@@ -12,14 +12,19 @@ from ternfield.tasks import Scene, TaskSpec
 from . import layout as L
 
 FAMILY = "fry"
-VERSION = 3  # 3: the instruction says what the judge measures for a basket left alone: no part of the gripper
+VERSION = 4  # 3: the instruction says what the judge measures for a basket left alone: no part of the gripper
 # touches it (2 said "let go", and an open gripper resting against a handle failed). And the code tool loads the parts
-# of numpy that numpy fetches on first use (np.percentile and others raised ModuleNotFoundError before)
+# of numpy that numpy fetches on first use (np.percentile and others raised ModuleNotFoundError before). 4: the scorer
+# audit of 12-25: "a basket is taken by its handle" is judged. The gripper on a basket anywhere but its handle fails,
+# and so does a basket that moves 5 cm from where it lay or was last held with no gripper on its handle (pushed off
+# its hook, or let fall); before, nothing looked at how a basket got where it was. The instruction
+# gives the 5 cm in a sentence of its own, as the judge measures it: any way, not only down
 DROP, ONE, TWO = "fry_drop_basket", "fry_one_batch", "fry_two_batches"
 MINUTES = {product: tuple(int(s // 60) for s in window) for product, window in L.WINDOW_S.items()}
 RULES = (
     " The oil is hot: no part of the robot, the gripper's fingers included, may go under its surface. A basket "
-    "is taken by its handle. Nothing may be dropped on the floor. The station is looked at 2 seconds after you "
+    "is taken by its handle. A basket may not move more than 5 cm, falling or pushed, while the gripper is not on "
+    "its handle. Nothing may be dropped on the floor. The station is looked at 2 seconds after you "
     "finish: by then everything must be at rest and no part of the gripper may be touching a basket."
 )
 CLOCK = (

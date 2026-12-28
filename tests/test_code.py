@@ -179,6 +179,15 @@ def test_messages_written_past_the_proxy_are_checked_like_any_call(session):
     result = run(session, forged)
     assert result["robot_calls"] == 1 and "invalid" in result["stdout"] and "camera, one of" in result["stdout"]
     assert run(session, ESCAPE + "os.write(4, b'not json\\n')")["status"] == "error"
+    # Neither a result made up as a replay's, nor a call that is no name, nor nesting too deep to parse gets further.
+    made_up = run(session, ESCAPE + "os.write(4, b'{\"recorded\": {\"status\": \"ok\", \"stdout\": \"made up\"}}\\n')")
+    assert made_up["status"] == "error" and "stdout" not in made_up
+    assert run(session, ESCAPE + "os.write(4, b'{\"recorded\": 5}\\n')")["status"] == "error"
+    unnamed = run(session, ESCAPE + "os.write(4, b'{\"call\": [\"wait\"], \"args\": {}}\\n')\nprint(os.read(3, 400))")
+    assert unnamed["robot_calls"] == 1 and "no such robot call" in unnamed["stdout"]
+    assert run(session, ESCAPE + "os.write(4, b'[' * 200000 + b'\\n')")["status"] == "error"
+    untrue = run(session, ESCAPE + "os.write(4, b'{\"done\": true, \"shown\": [{\"shape\": [true, true]}]}\\nx')")
+    assert untrue["status"] == "error" and "malformed" in untrue["error"]
     assert run(session, "print(1)")["stdout"] == "1\n"  # a fresh interpreter
 
 

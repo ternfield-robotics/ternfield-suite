@@ -86,6 +86,16 @@ def held(sim: Sim, name: str) -> bool:
     return False
 
 
+def gripped(sim: Sim, name: str) -> bool:
+    """The tube is in the gripper: both finger pads are on it."""
+    body, pads, on = sim.model.body(name).id, sim.state.robot._pads, set()
+    for contact in sim.data.contact[: sim.data.ncon]:
+        for hand, other in ((contact.geom1, contact.geom2), (contact.geom2, contact.geom1)):
+            if hand in pads and sim.model.geom_bodyid[other] == body:
+                on.add(int(hand))
+    return len(on) == len(pads)
+
+
 def rotor_load(sim: Sim) -> tuple[dict[int, float], int]:
     """What is in the centrifuge: place -> the mass seated in it, and how many tubes lie loose in the bowl."""
     seated, loose = {}, 0

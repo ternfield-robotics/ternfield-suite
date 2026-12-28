@@ -12,10 +12,12 @@ from ternfield.tasks import Scene, TaskSpec
 from . import layout as L
 
 FAMILY = "lab"
-VERSION = 3  # 3: the code tool loads the parts of numpy that numpy fetches on first use (np.percentile and others
+VERSION = 4  # 3: the code tool loads the parts of numpy that numpy fetches on first use (np.percentile and others
 # raised ModuleNotFoundError before); the workplace text says what the lid does when it is let go (it stays up past
 # the stay angle and comes down below it); lab_spin_batch_plain is new, the job whose workplace text says "The
-# tubes" where the others say "Blood tubes"; scene and scoring unchanged
+# tubes" where the others say "Blood tubes"; scene and scoring unchanged. 4: the scorer audit of 12-25: a tube that
+# stands in a holder or a rack place with both finger pads still on it is left in the gripper, as the text says (it
+# counted as loaded)
 LOAD_ONE, SPIN_BATCH = "lab_load_one", "lab_spin_batch"
 # The wording ablation: lab_spin_batch, scene for scene, under a system text that does not name the tubes' content
 # (`layout.WORKPLACE_PLAIN`). A scene is drawn from the episode seed alone, so the two jobs pair up slot by slot.

@@ -80,7 +80,7 @@ def loaded(task: str, gold: int) -> AgentSession:
 def test_family_is_registered_and_every_job_is_a_moving_world_at_version_3():
     family = families.FAMILIES["lab"]
     assert family.general and set(family.tasks) == {ONE, SPIN, LATE, SOON, PLAIN}
-    assert all(spec.world_moves and spec.version == 3 for spec in family.tasks.values())
+    assert all(spec.world_moves and spec.version == 4 for spec in family.tasks.values())
     assert family.tasks[LATE].tool_budget == family.tasks[SPIN].tool_budget
     assert tasks.sample(LATE, 5).extra.tubes == tasks.sample(SPIN, 5).extra.tubes  # the timed jobs repeat the scenes
     assert f"within {tasks.DEADLINES_S[0]} seconds" in tasks.sample(LATE, 5).instruction
