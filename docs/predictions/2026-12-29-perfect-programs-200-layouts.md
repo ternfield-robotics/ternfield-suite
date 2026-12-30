@@ -39,3 +39,17 @@ The score is the first run on each of the 200 layouts. The repeats only sort the
 ## How the result will be read
 For each program we give the passes of 200 with a 95% interval, and the average number of jobs until one fails. We do not
 rank the models: they have between 2 and 8 programs in this set, and only perfect ones got in.
+
+## Result (30 December 2026)
+Everything above is as published before the runs. The study: https://www.ternfieldrobotics.com/research/perfect-programs-2026-12
+
+| Job | Expected | Passed |
+|---|---|---|
+| Load a blood tube | 98% | 2,393 of 2,400 (99.7%) |
+| Fry one batch | 97% | 1,196 of 1,200 (99.7%) |
+| Change the part | 91% | 789 of 800 (98.6%) |
+
+1. Wrong. 16 of the 22 programs passed all 200 layouts, not at most 6.
+2. Wrong. The lowest was 194 of 200.
+3. Right. 21 of the 22 failed layouts failed again in both repeats.
+4. Right. One of the 550 check runs failed. That program had passed all 200 new layouts, and the same layout then passed four more times.
