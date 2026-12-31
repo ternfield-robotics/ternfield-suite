@@ -36,3 +36,15 @@ text is kept.
   failures. The result describes these programs. It does not show what the models would do if asked.
 - A few programs that fail on every layout supply most of the failures, so I will give the count per program too.
 - No ranking of models: they failed different numbers of times on different jobs.
+
+## Result (30 December 2026)
+Everything above is as published before the runs. The study: https://www.ternfieldrobotics.com/research/silent-failures-2026-12
+
+206 of 425 runs failed. 99 were announced (64 errors, 35 returned texts), 107 were not.
+
+1. Slightly wrong. 107 failures were not announced, just under the expected 110 to 135.
+2. Right, at the edge. 14 of the 17 programs have at least one.
+3. Right. No false alarm in 219 passed runs.
+4. Right. 414 of 425 runs ended with the same verdict as the published run (97%).
+
+Found after the prediction: in 63 of the 107 the robot had reported a safety stop to the program, against 4 of the 219 passed runs.
