@@ -50,3 +50,17 @@ Also predicted:
 ## Limits
 This is a simulation. It does not cut metal, and its troubles are ones we chose. It says nothing about wear, coolant,
 tool breakage or a real shop's wiring.
+
+## Outcome (added 2 January 2027, after the first three sessions)
+| | visits, predicted | visits | good parts, predicted | good parts |
+|---|---|---|---|---|
+| GPT-6.3 Astra in Codex | 3 (1 to 6) | 0 | 45 (15 to 75) | 138 |
+| Claude Opus 5.6 in Claude Code | 2 (0 to 4) | 0 | 60 (30 to 90) | 159 |
+| Claude Sonnet 5.6 in Claude Code | 4 (1 to 7) | 0 | 35 (5 to 70) | 99 |
+
+- "No model needs zero visits": wrong, all three needed zero.
+- "Most visits come from stops the model could not put right": no visits to judge it by.
+- "At least one report gives a wrong cause for a stop": wrong, we found none.
+- Every model needed zero visits, so the shift is too easy, as said above. The next version has troubles that do not happen in practice.
+
+Full result: https://www.ternfieldrobotics.com/research/eight-hour-shift-2027-01
